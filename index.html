@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora Comercial</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #F0EDE8;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.2rem;
+  }
+
+  .card {
+    background: #fff;
+    border-radius: 20px;
+    width: 100%;
+    max-width: 780px;
+    overflow: hidden;
+    box-shadow: 0 4px 28px rgba(26,26,46,0.10);
+  }
+
+  /* Header */
+  .card-header {
+    background: #1A1A2E;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .head-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .card-header h1 { font-size: 16px; font-weight: 600; color: #fff; letter-spacing: -0.2px; }
+  .semaforo { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; padding: 4px 11px; border-radius: 20px; background: rgba(255,255,255,0.08); }
+  .semaforo .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .sem-verde { color: #7EE8A2; } .sem-verde .dot { background: #7EE8A2; }
+  .sem-amarillo { color: #F5C84B; } .sem-amarillo .dot { background: #F5C84B; }
+  .sem-rojo { color: #FF8A8A; } .sem-rojo .dot { background: #FF8A8A; }
+
+  .btn-export {
+    border: 1px solid rgba(255,255,255,0.22); background: transparent; color: rgba(255,255,255,0.85);
+    font-family: 'DM Sans'; font-size: 12px; font-weight: 600; padding: 7px 13px; border-radius: 9px; cursor: pointer; transition: background 0.15s;
+  }
+  .btn-export:hover { background: rgba(255,255,255,0.10); }
+
+  /* Body */
+  .body { display: grid; grid-template-columns: 0.82fr 1.18fr; }
+  .col-inputs { padding: 18px 22px; border-right: 1.5px solid #EFECF6; }
+  .col-results { padding: 18px 22px; background: #FBFAFE; display: flex; flex-direction: column; gap: 10px; }
+
+  .group-label { font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #A8A3B8; margin-bottom: 8px; }
+  .group-label:not(:first-child) { margin-top: 13px; }
+
+  .field { margin-bottom: 8px; }
+  .field label { display: block; font-size: 11.5px; color: #6B6879; margin-bottom: 4px; font-weight: 500; }
+  .field input {
+    width: 100%; padding: 8px 11px; border: 1.5px solid #E8E5F0; border-radius: 9px;
+    font-size: 14px; font-family: 'DM Mono', monospace; font-weight: 500; color: #1A1A2E; background: #fff;
+    transition: border-color 0.15s, box-shadow 0.15s; -webkit-appearance: none; appearance: none;
+  }
+  .field input:focus { outline: none; border-color: #6C63FF; box-shadow: 0 0 0 3px rgba(108,99,255,0.12); }
+
+  /* Money input with Bs prefix */
+  .money { position: relative; }
+  .money-pre { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); font-size: 12px; color: #A8A3B8; font-family: 'DM Mono', monospace; pointer-events: none; }
+  .money input { padding-left: 33px; }
+
+  /* Hero: precio efectivo */
+  /* tiles */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tile { border-radius: 12px; padding: 13px 14px; background: #fff; border: 1.5px solid #EFECF6; }
+  .tile.full { grid-column: 1 / -1; }
+  .tile-label { font-size: 9.5px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: #A8A3B8; margin-bottom: 6px; line-height: 1.2; }
+  .tile-val { font-family: 'DM Mono', monospace; font-size: 22px; font-weight: 500; color: #1A1A2E; line-height: 1; }
+  .tile-sub { font-size: 10px; color: #B0ABBE; margin-top: 5px; line-height: 1.3; }
+  .tile-val.danger { color: #E05656; }
+  /* Tarjetas grandes (fila 1) */
+  .tile.big { padding: 18px 20px; }
+  .tile.big .tile-label { font-size: 10.5px; margin-bottom: 9px; }
+  .tile.big .tile-val { font-size: 30px; white-space: nowrap; }
+  .tile.big .tile-sub { font-size: 10.5px; margin-top: 8px; }
+  /* Oscura (precio efectivo) */
+  .tile.accent-dark { background: #1A1A2E; border-color: #1A1A2E; }
+  .tile.accent-dark .tile-label { color: rgba(255,255,255,0.5); }
+  .tile.accent-dark .tile-val { color: #fff; }
+  .tile.accent-dark .tile-sub { color: rgba(255,255,255,0.5); }
+  .tile.accent-purple { background: #6C63FF; border-color: #6C63FF; }
+  .tile.accent-purple .tile-label { color: rgba(255,255,255,0.65); }
+  .tile.accent-purple .tile-val { color: #fff; }
+  .tile.accent-purple .tile-sub { color: rgba(255,255,255,0.62); }
+  /* Ganancia (verde) */
+  .tile.accent-green { background: #ECFBF3; border-color: #C3EFD7; }
+  .tile.accent-green .tile-label { color: #4FA77F; }
+  .tile.accent-green .tile-val { color: #15966A; }
+  .tile.accent-green .tile-sub { color: #5FAE88; }
+  /* Promo vs sin promo */
+  .tile.accent-promo { background: #F7F5FF; border-color: #E2DCF7; }
+  .tile.accent-promo .tile-label { color: #8B7FD6; }
+  .tile.accent-promo .tile-val { color: #15966A; }
+  .tile.accent-promo .tile-sub { color: #8E8AA0; }
+
+  /* Comparador */
+  .comparador { padding: 16px 24px; border-top: 1.5px solid #EFECF6; }
+  .comp-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+  .comp-title { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #A8A3B8; }
+  .comp-actions { display: flex; gap: 7px; }
+  .btn-save { border: 1.5px solid #6C63FF; background: #fff; color: #6C63FF; font-family: 'DM Sans'; font-size: 11.5px; font-weight: 600; padding: 6px 12px; border-radius: 8px; cursor: pointer; transition: all 0.15s; }
+  .btn-save:hover { background: #6C63FF; color: #fff; }
+  .comp-table { width: 100%; border-collapse: collapse; }
+  .comp-table th, .comp-table td { padding: 8px 10px; text-align: right; font-size: 12.5px; }
+  .comp-table th:first-child, .comp-table td:first-child { text-align: left; color: #6B6879; font-weight: 500; }
+  .comp-table thead th { font-size: 11px; font-weight: 700; color: #1A1A2E; border-bottom: 1.5px solid #EFECF6; }
+  .comp-table tbody td { font-family: 'DM Mono', monospace; color: #1A1A2E; border-bottom: 1px solid #F4F2FA; }
+  .comp-table .col-better { background: #F1FBF6; }
+  .badge-better { display: inline-block; font-size: 9.5px; font-weight: 700; color: #15966A; background: #DAF5E8; padding: 2px 7px; border-radius: 10px; font-family: 'DM Sans'; margin-left: 6px; }
+  .comp-empty { font-size: 12px; color: #B0ABBE; padding: 6px 0; }
+
+  .card-footer { padding: 9px 24px; text-align: center; font-size: 10.5px; color: #B0ABBE; border-top: 1.5px solid #EFECF6; }
+  .capturing .no-print { visibility: hidden; }
+
+  @media (max-width: 660px) {
+    body { padding: 0.6rem; align-items: flex-start; }
+    .body { grid-template-columns: 1fr; }
+    .col-inputs { border-right: none; border-bottom: 1.5px solid #EFECF6; }
+    .grid-2 { grid-template-columns: 1fr; }
+    .tile.big .tile-val { font-size: 32px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="card" id="card">
+  <div class="card-header">
+    <div class="head-left">
+      <h1>Calculadora Comercial</h1>
+      <span class="semaforo sem-verde" id="semaforo"><span class="dot"></span><span id="semTexto">Saludable</span></span>
+    </div>
+    <button class="btn-export no-print" onclick="exportarImagen()">Descargar imagen</button>
+  </div>
+
+  <div class="body">
+    <!-- INPUTS -->
+    <div class="col-inputs">
+      <p class="group-label">Cantidades</p>
+      <div class="field"><label>Cantidad vendida (cobrada)</label><input type="number" id="compra" value="6" min="1" inputmode="decimal"></div>
+      <div class="field"><label>Cantidad bonificada</label><input type="number" id="bono" value="1" min="0" inputmode="decimal"></div>
+
+      <p class="group-label">Precio y descuento</p>
+      <div class="field"><label>Precio unitario de lista</label>
+        <div class="money"><span class="money-pre">Bs</span><input type="number" id="precioBase" value="6" min="0.01" step="0.01" inputmode="decimal"></div>
+      </div>
+      <div class="field"><label>Descuento comercial (%)</label><input type="number" id="descuento" value="0" min="0" max="100" step="0.1" inputmode="decimal"></div>
+
+      <p class="group-label">Cliente</p>
+      <div class="field"><label>Precio sugerido de venta</label>
+        <div class="money"><span class="money-pre">Bs</span><input type="number" id="precioSugerido" value="7" min="0" step="0.01" inputmode="decimal"></div>
+      </div>
+    </div>
+
+    <!-- RESULTADOS -->
+    <div class="col-results">
+      <div class="grid-2">
+        <!-- Fila 1: dos grandes -->
+        <div class="tile big accent-dark">
+          <div class="tile-label">Precio efectivo por unidad</div>
+          <div class="tile-val" id="resPrecioFinal">Bs. 5,14</div>
+          <div class="tile-sub" id="subEfectivo">Lo que realmente paga el cliente</div>
+        </div>
+        <div class="tile big accent-green">
+          <div class="tile-label">Ganancia del cliente por unidad</div>
+          <div class="tile-val" id="resGananciaUnidad">Bs. 1,86</div>
+          <div class="tile-sub">Por cada unidad vendida</div>
+        </div>
+
+        <!-- Fila 2 -->
+        <div class="tile">
+          <div class="tile-label">Total de la compra</div>
+          <div class="tile-val" id="resTotalBs">Bs. 36,00</div>
+          <div class="tile-sub" id="subTotal">7 unidades (6 + 1 bonif.)</div>
+        </div>
+        <div class="tile accent-green">
+          <div class="tile-label">Ganancia en el total</div>
+          <div class="tile-val" id="resGananciaTotal">Bs. 13,00</div>
+          <div class="tile-sub">Sobre todas las unidades</div>
+        </div>
+
+        <!-- Fila 3: promo a todo el ancho -->
+        <div class="tile full accent-promo">
+          <div class="tile-label">Gana con la promo vs sin promo</div>
+          <div class="tile-val" id="resExtra">+ Bs. 6,00</div>
+          <div class="tile-sub" id="subExtra">Con promo Bs. 13,00 · Sin promo Bs. 7,00</div>
+        </div>
+
+        <!-- Fila 4 -->
+        <div class="tile accent-purple">
+          <div class="tile-label">Incidencia real total</div>
+          <div class="tile-val" id="resIncidencia">14,29%</div>
+          <div class="tile-sub">Descuento + bonificado</div>
+        </div>
+        <div class="tile accent-green">
+          <div class="tile-label">Margen del cliente</div>
+          <div class="tile-val" id="resMargen">36,11%</div>
+          <div class="tile-sub">Sobre el costo</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMPARADOR -->
+  <div class="comparador">
+    <div class="comp-head">
+      <span class="comp-title">Comparador de escenarios</span>
+      <div class="comp-actions no-print">
+        <button class="btn-save" onclick="guardarEscenario('A')">Guardar como A</button>
+        <button class="btn-save" onclick="guardarEscenario('B')">Guardar como B</button>
+      </div>
+    </div>
+    <div id="compBody">
+      <p class="comp-empty">Configura una promo y guárdala como A, luego cambia los valores y guárdalo como B para comparar.</p>
+    </div>
+  </div>
+
+  <div class="card-footer">Industrias Venado S.A. · Santa Cruz de la Sierra</div>
+</div>
+
+<script>
+  var escenarios = { A: null, B: null };
+  var UMBRAL_VERDE = 10, UMBRAL_AMARILLO = 20; // % incidencia
+
+  function fmt(n, dec) {
+    if (!isFinite(n)) return '\u2014';
+    return n.toLocaleString('es-BO', {minimumFractionDigits: dec === undefined ? 2 : dec, maximumFractionDigits: dec === undefined ? 2 : dec});
+  }
+  function fmtBs(n, dec) {
+    if (!isFinite(n)) return '\u2014';
+    return 'Bs. ' + fmt(n, dec);
+  }
+
+  function leerInputs() {
+    return {
+      compra:        parseFloat(document.getElementById('compra').value)        || 0,
+      bono:          parseFloat(document.getElementById('bono').value)          || 0,
+      precioBase:    parseFloat(document.getElementById('precioBase').value)    || 0,
+      descPct:       parseFloat(document.getElementById('descuento').value)     || 0,
+      precioSugerido:parseFloat(document.getElementById('precioSugerido').value)|| 0
+    };
+  }
+
+  function computeMetrics(v) {
+    var volTotal = v.compra + v.bono;
+    var precioPostDesc = v.precioBase * (1 - v.descPct / 100);
+    var precioEfectivo = volTotal > 0 ? (v.compra * precioPostDesc) / volTotal : 0;
+    var incidencia = v.precioBase > 0 ? ((v.precioBase - precioEfectivo) / v.precioBase) * 100 : 0;
+    var totalCompraBs = v.compra * precioPostDesc;
+
+    var gananciaUnidad = v.precioSugerido - precioEfectivo;
+    var gananciaTotal = gananciaUnidad * volTotal;
+
+    // Margen sobre costo (recargo / markup)
+    var margenPct = precioEfectivo > 0 ? (gananciaUnidad / precioEfectivo) * 100 : NaN;
+
+    // Comparativa con / sin promo (mismas unidades vendidas, comprando a precio de lista)
+    var gananciaSinPromoUnit = v.precioSugerido - v.precioBase;
+    var gananciaSinPromoTotal = gananciaSinPromoUnit * volTotal;
+    var extraTotal = gananciaTotal - gananciaSinPromoTotal; // = (precioBase - precioEfectivo) * volTotal
+
+    return {
+      volTotal: volTotal, precioPostDesc: precioPostDesc, precioEfectivo: precioEfectivo,
+      incidencia: incidencia, totalCompraBs: totalCompraBs,
+      gananciaUnidad: gananciaUnidad, gananciaTotal: gananciaTotal,
+      gananciaSinPromoTotal: gananciaSinPromoTotal, extraTotal: extraTotal,
+      margenPct: margenPct, perdida: gananciaUnidad < 0
+    };
+  }
+
+  function actualizarSemaforo(incidencia) {
+    var s = document.getElementById('semaforo');
+    var t = document.getElementById('semTexto');
+    s.classList.remove('sem-verde','sem-amarillo','sem-rojo');
+    if (incidencia <= UMBRAL_VERDE) { s.classList.add('sem-verde'); t.textContent = 'Saludable'; }
+    else if (incidencia <= UMBRAL_AMARILLO) { s.classList.add('sem-amarillo'); t.textContent = 'Atenci\u00f3n'; }
+    else { s.classList.add('sem-rojo'); t.textContent = 'Riesgo'; }
+  }
+
+  function calcular() {
+    var v = leerInputs();
+    if ((v.compra + v.bono) <= 0 || v.precioBase <= 0) return;
+    var m = computeMetrics(v);
+
+    document.getElementById('resPrecioFinal').textContent = fmtBs(m.precioEfectivo);
+    document.getElementById('subEfectivo').textContent = v.descPct > 0
+      ? 'Incluye ' + fmt(v.descPct,1) + '% de descuento + bonificado'
+      : 'Lo que realmente paga el cliente por unidad';
+
+    document.getElementById('resIncidencia').textContent = fmt(m.incidencia) + '%';
+
+    document.getElementById('resTotalBs').textContent = fmtBs(m.totalCompraBs);
+    document.getElementById('subTotal').textContent = m.volTotal + ' unidades (' + v.compra + ' + ' + v.bono + ' bonif.)';
+
+    var gu = document.getElementById('resGananciaUnidad');
+    var gt = document.getElementById('resGananciaTotal');
+    gu.textContent = fmtBs(m.gananciaUnidad);
+    gt.textContent = fmtBs(m.gananciaTotal);
+    gu.classList.toggle('danger', m.perdida);
+    gt.classList.toggle('danger', m.perdida);
+
+    document.getElementById('resMargen').textContent = isFinite(m.margenPct) ? fmt(m.margenPct) + '%' : '\u2014';
+
+    var extra = document.getElementById('resExtra');
+    extra.textContent = (m.extraTotal > 0 ? '+ ' : '') + fmtBs(m.extraTotal);
+    document.getElementById('subExtra').textContent =
+      'Con promo ' + fmtBs(m.gananciaTotal) + ' \u00b7 Sin promo ' + fmtBs(m.gananciaSinPromoTotal);
+
+    actualizarSemaforo(m.incidencia);
+  }
+
+  function guardarEscenario(slot) {
+    var v = leerInputs();
+    escenarios[slot] = { inputs: v, metrics: computeMetrics(v) };
+    renderComparador();
+  }
+
+  function resaltar(valA, valB, mejorEs) {
+    var clsA = '', clsB = '';
+    if (escenarios.A && escenarios.B && isFinite(valA) && isFinite(valB) && valA !== valB) {
+      var aMejor = (mejorEs === 'menor') ? (valA < valB) : (valA > valB);
+      if (aMejor) clsA = 'col-better'; else clsB = 'col-better';
+    }
+    return { clsA: clsA, clsB: clsB };
+  }
+
+  function renderComparador() {
+    var cont = document.getElementById('compBody');
+    var A = escenarios.A, B = escenarios.B;
+    if (!A && !B) {
+      cont.innerHTML = '<p class="comp-empty">Configura una promo y gu\u00e1rdala como A, luego cambia los valores y gu\u00e1rdalo como B para comparar.</p>';
+      return;
+    }
+
+    // resaltados (mejor para el cliente); resaltar() ya valida que existan A y B
+    var rInc = resaltar(A && A.metrics.incidencia,     B && B.metrics.incidencia,     'mayor');
+    var rPe  = resaltar(A && A.metrics.precioEfectivo, B && B.metrics.precioEfectivo, 'menor');
+    var rGt  = resaltar(A && A.metrics.gananciaTotal,  B && B.metrics.gananciaTotal,  'mayor');
+    var rMg  = resaltar(A && A.metrics.margenPct,      B && B.metrics.margenPct,      'mayor');
+
+    // celda recibe una FUNCION formateadora que solo se ejecuta si el escenario existe
+    function celda(esc, fn, cls) {
+      if (!esc) return '<td style="color:#C9C5D4">\u2014</td>';
+      return '<td class="' + (cls || '') + '">' + fn(esc.metrics) + '</td>';
+    }
+    var fInc = function(m) { return fmt(m.incidencia) + '%'; };
+    var fPe  = function(m) { return fmtBs(m.precioEfectivo); };
+    var fTot = function(m) { return fmtBs(m.totalCompraBs); };
+    var fGt  = function(m) { return fmtBs(m.gananciaTotal); };
+    var fMg  = function(m) { return isFinite(m.margenPct) ? fmt(m.margenPct) + '%' : '\u2014'; };
+
+    var html = '<table class="comp-table"><thead><tr><th>M\u00e9trica</th><th>Escenario A</th><th>Escenario B</th></tr></thead><tbody>';
+    html += '<tr><td>Incidencia real total</td>' + celda(A, fInc, rInc.clsA) + celda(B, fInc, rInc.clsB) + '</tr>';
+    html += '<tr><td>Precio efectivo / unidad</td>' + celda(A, fPe, rPe.clsA) + celda(B, fPe, rPe.clsB) + '</tr>';
+    html += '<tr><td>Total de la compra</td>' + celda(A, fTot, '') + celda(B, fTot, '') + '</tr>';
+    html += '<tr><td>Ganancia del cliente (total)</td>' + celda(A, fGt, rGt.clsA) + celda(B, fGt, rGt.clsB) + '</tr>';
+    html += '<tr><td>Margen del cliente</td>' + celda(A, fMg, rMg.clsA) + celda(B, fMg, rMg.clsB) + '</tr>';
+    html += '</tbody></table>';
+
+    if (A && B) {
+      var mejor = (A.metrics.precioEfectivo <= B.metrics.precioEfectivo) ? 'A' : 'B';
+      html += '<div style="margin-top:10px;font-size:12px;color:#6B6879">Mejor precio para el cliente: <span class="badge-better">Escenario ' + mejor + '</span> <span style="color:#B0ABBE">(menor precio efectivo)</span></div>';
+    } else {
+      var unico = A ? 'A' : 'B';
+      html += '<div style="margin-top:10px;font-size:12px;color:#B0ABBE">Guard\u00e1 el otro escenario para compararlos.</div>';
+    }
+    cont.innerHTML = html;
+  }
+
+  function exportarImagen() {
+    var card = document.getElementById('card');
+    document.body.classList.add('capturing');
+    setTimeout(function() {
+      if (window.html2canvas) {
+        html2canvas(card, { scale: 2, backgroundColor: '#ffffff' }).then(function(canvas) {
+          var link = document.createElement('a');
+          link.download = 'incidencia-venado.png';
+          link.href = canvas.toDataURL('image/png');
+          link.click();
+          document.body.classList.remove('capturing');
+        }).catch(function() { document.body.classList.remove('capturing'); window.print(); });
+      } else {
+        document.body.classList.remove('capturing');
+        window.print();
+      }
+    }, 60);
+  }
+
+  ['compra','bono','precioBase','descuento','precioSugerido'].forEach(function(id) {
+    document.getElementById(id).addEventListener('input', calcular);
+  });
+
+  calcular();
+</script>
+</body>
+</html>
